@@ -774,7 +774,7 @@
   $$('.copy').forEach(function (b) { b.addEventListener('click', function () { copyText(b.dataset.copy, b); }); });
 
   /* ---------- WhatsApp links and the lead form ---------- */
-  var WA = 'https://wa.me/972544904859', hello = 'היי דניאל, הגעתי מהאתר ואשמח לשיחת היכרות.';
+  var WA = 'https://wa.me/972544904858', hello = 'היי דניאל, הגעתי מהאתר ואשמח לשיחת היכרות.';
   /* every WhatsApp button opens a short form; "שליחת ההודעה בוואטסאפ" then opens WhatsApp with the message ready */
   (function () {
     var box = $('#ask'); if (!box) return;
