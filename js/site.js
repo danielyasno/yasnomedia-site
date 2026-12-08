@@ -138,16 +138,17 @@
     if (lenis) lenis.stop(); else doc.style.overflow = 'hidden';
     var bar = $('#preBar'), num = $('#preNum'), start = performance.now(), p = 0;
     (function step(now) {
-      var el = now - start, ready = (YM.fok || !document.fonts) && (YM.gl || el > 1300);
+      var el = Math.max(0, now - start), ready = (YM.fok || !document.fonts) && (YM.gl || el > 1300);
       var target = ready ? 1 : Math.min(0.88, el / 1500);
       p += (target - p) * 0.1;
       bar.style.setProperty('--p', p.toFixed(3));
-      num.textContent = FSTOPS[clamp(7 - Math.floor(p * 8), 0, 7)];
+      num.textContent = Math.max(0, Math.round(p * 100)) + '%';
       if ((p > 0.985 && el > 650) || el > 2400) { open(); return; }
       requestAnimationFrame(step);
     })(start);
     function open() {
       var R = Math.hypot(innerWidth, innerHeight) / 2 + 30, o = { r: 0 };
+      bar.style.setProperty('--p', '1'); num.textContent = '100%';
       doc.classList.add('loaded');
       gsap.to(o, { r: R, duration: 0.9, ease: 'expo.inOut', onUpdate: function () { pre.style.setProperty('--r', o.r + 'px'); }, onComplete: function () { pre.remove(); } });
       if (lenis) lenis.start(); else doc.style.overflow = '';
