@@ -1087,6 +1087,6 @@ html.anim .hero-stage{position:-webkit-sticky;position:sticky;top:0}
 .slot--work .who b{min-width:0;font-size:clamp(20px,5.6vw,26px);font-weight:800;line-height:1.15;letter-spacing:0;text-shadow:0 1px 2px rgba(0,0,0,.45),0 4px 18px rgba(0,0,0,.55)}
 /* WhatsApp window: with two short fields on top, the topic choice takes the full row */
 @media (min-width:640px){.ask-card .fields .fld--wide{grid-column:1/-1}}
-/* contact intro: "ללא התחייבות" in butter, and each of the two lines stays whole on phones */
-.lead-hl{color:var(--butter);font-weight:700}
+/* contact intro: "ללא התחייבות" on a butter highlight, and each of the two lines stays whole on phones */
+.lead-mk{font-weight:700}
 .lead--2{white-space:nowrap;font-size:min(var(--fs-lead),4.7vw)}
