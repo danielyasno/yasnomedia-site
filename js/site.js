@@ -97,9 +97,16 @@
       for (var i = 0; i < d.length; i += 4) { var v = Math.random() * 255 | 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
       x.putImageData(img, 0, 0);
       // the noise lives under each section's content (backgrounds only), never on top of the videos
-      document.documentElement.style.setProperty('--grain', 'url(' + c.toDataURL('image/png') + ')');
+      // handed over as a short blob address: a long inline image address made every style update that touches it slow
+      var setG = function (u) { document.documentElement.style.setProperty('--grain', 'url(' + u + ')'); };
+      if (c.toBlob && window.URL && URL.createObjectURL) c.toBlob(function (bl) { setG(bl ? URL.createObjectURL(bl) : c.toDataURL('image/png')); }, 'image/png');
+      else setG(c.toDataURL('image/png'));
     } catch (e) {}
   })();
+
+  /* the static gets its own layer in each dark section and flips frames by moving it (see .tvn in the CSS): no repainting */
+  $$('.band, .works, .hero-stage').forEach(function (s) { var n = document.createElement('div'); n.className = 'tvn'; n.setAttribute('aria-hidden', 'true'); n.appendChild(document.createElement('i')); s.appendChild(n); });
+  doc.classList.add('tvn-on');
 
   /* ---------- always open at the top (browsers otherwise return to where you stopped) ---------- */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -160,26 +167,38 @@
   }
 
   /* ---------- timecode ---------- */
-  var tcEl = $('#tc'), t0 = performance.now();
-  (function tick() { tcEl.textContent = tcFrom((performance.now() - t0) / 1000); if (!reduce) requestAnimationFrame(tick); })();
+  // only touch the page when the shown value changes (25 times a second, not on every frame)
+  var tcEl = $('#tc'), t0 = performance.now(), tcLast = '';
+  (function tick() { var v = tcFrom((performance.now() - t0) / 1000); if (v !== tcLast) { tcLast = v; tcEl.textContent = v; } if (!reduce) requestAnimationFrame(tick); })();
 
   /* ---------- HUD tone, scene, camera readout ---------- */
   var sceneN = $('#sceneN'), sceneT = $('#sceneT'), floatCta = $('#floatCta'), mbar = $('#mbar'), contact = $('#contact');
   var readout = $('#readout'), rF = $('#rF'), rS = $('#rS'), rI = $('#rI'), rL = $('#rL'), fBig = $('#fBig'), paperfill = $('#paperfill');
   var navLinks = $$('.hud-nav a'), lastCam = '';
-  function sectionAt(y) {
-    var els = document.elementsFromPoint ? document.elementsFromPoint(innerWidth / 2, y) : [];
-    for (var i = 0; i < els.length; i++) { var s = els[i].closest && els[i].closest('main [data-tone]'); if (s) return s; }
-    return null;
+  // where each section sits on the page, measured only when sizes change (not on every scroll frame)
+  // scroll position and screen height are read when they change (in the scroll/resize events), not in the frame callback, where reading them forces extra layout
+  var toneSecs = $$('main [data-tone]'), geo = [], contactTop = 1e9, sY = window.scrollY || 0, vh = innerHeight;
+  function measureGeo() {
+    var sy = sY = window.scrollY || 0; vh = innerHeight;
+    geo = toneSecs.map(function (s) { var r = s.getBoundingClientRect(); return { el: s, t: r.top + sy, b: r.bottom + sy }; });
+    if (contact) contactTop = contact.getBoundingClientRect().top + sy;
   }
-  function arrived() { return paperfill && parseFloat(getComputedStyle(paperfill).opacity) > 0.5; }
-  var hudQ = false;
+  function sectionAt(y) {
+    var Y = sY + y, hit = null;
+    for (var i = 0; i < geo.length; i++) if (Y >= geo[i].t && Y < geo[i].b) hit = geo[i].el;
+    return hit;
+  }
+  // the hero timeline writes the fill's opacity inline, so read that instead of asking the browser for computed styles
+  function arrived() { if (!paperfill) return false; var o = paperfill.style.opacity; return o !== '' && parseFloat(o) > 0.5; }
+  function setD(k, v) { if (doc.dataset[k] !== v) doc.dataset[k] = v; }
+  var hudQ = false, curNav = null;
   function updateHud() {
     hudQ = false;
-    var top = sectionAt(34), bot = sectionAt(innerHeight - 34), mid = sectionAt(innerHeight / 2);
+    if (!geo.length) measureGeo();
+    var top = sectionAt(34), bot = sectionAt(vh - 34), mid = sectionAt(vh / 2);
     var arr = arrived();
-    if (top) { doc.dataset.tone = (top.id === 'top' && arr) ? 'dark' : top.dataset.tone; doc.dataset.top = (top.id === 'top' && !arr && (anim || window.scrollY < 60)) ? 'hero' : ''; }
-    if (bot) doc.dataset.toneB = (bot.id === 'top' && arr) ? 'dark' : bot.dataset.tone;
+    if (top) { setD('tone', (top.id === 'top' && arr) ? 'dark' : top.dataset.tone); setD('top', (top.id === 'top' && !arr && (anim || sY < 60)) ? 'hero' : ''); }
+    if (bot) setD('toneB', (bot.id === 'top' && arr) ? 'dark' : bot.dataset.tone);
     if (mid && mid.dataset.scene) {
       var p = mid.dataset.scene.split('|');
       if (sceneN.textContent !== p[0]) { sceneN.textContent = p[0]; sceneT.textContent = p[1]; }
@@ -188,16 +207,20 @@
         rF.textContent = c[0]; rS.textContent = c[1]; rI.textContent = c[2]; rL.textContent = c[3];
         readout.classList.remove('flick'); void readout.offsetWidth; readout.classList.add('flick');
       }
-      navLinks.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + mid.id ? 'true' : 'false'); });
+      if (curNav !== mid.id) { curNav = mid.id; navLinks.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + mid.id ? 'true' : 'false'); }); }
     }
     var inHero = top && top.id === 'top';
-    var r = contact.getBoundingClientRect(), nearEnd = r.top < innerHeight * 0.72;
+    var nearEnd = (contactTop - sY) < vh * 0.72;
     floatCta.classList.toggle('is-hidden', inHero || nearEnd);
     mbar.classList.toggle('is-hidden', (inHero && !arr) || nearEnd);
   }
   function queueHud() { if (!hudQ) { hudQ = true; requestAnimationFrame(updateHud); } }
-  window.addEventListener('scroll', queueHud, { passive: true });
-  window.addEventListener('resize', queueHud);
+  function remeasure() { measureGeo(); queueHud(); }
+  if ('ResizeObserver' in window) { var geoRO = new ResizeObserver(remeasure); toneSecs.forEach(function (s) { geoRO.observe(s); }); }
+  if (hasGSAP) ScrollTrigger.addEventListener('refresh', remeasure);
+  window.addEventListener('load', remeasure);
+  window.addEventListener('scroll', function () { sY = window.scrollY || 0; queueHud(); }, { passive: true });
+  window.addEventListener('resize', remeasure);
   if (lenis) lenis.on('scroll', queueHud);
   setTimeout(updateHud, 80);
   function heroReadout(p) {

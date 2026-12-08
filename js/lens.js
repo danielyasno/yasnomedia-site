@@ -441,7 +441,8 @@ function startHero() {
   if (!canvas || !stage) return false;
   const mobile = matchMedia('(max-width: 900px)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+  let prCap = Math.min(devicePixelRatio || 1, 1.75);
+  renderer.setPixelRatio(prCap);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
   renderer.setClearColor(new THREE.Color('#0d0a0b'), 1);
   const scene = new THREE.Scene();
@@ -480,7 +481,7 @@ function startHero() {
   ribbon.group.position.set(0, 0, -2.6); ribbon.group.rotation.z = 0.05; ribbon.group.visible = false; scene.add(ribbon.group);
 
   const fit = { rx: 0.2, ry: -0.55 };
-  const base = { x: 0, y: 0, s: 0.5 }; let portrait = false, halfW = 1, halfH = 1;
+  const base = { x: 0, y: 0, s: 0.5 }; let portrait = false, halfW = 1, halfH = 1, cvH = 1;
   const tmpCam = new THREE.PerspectiveCamera(FOV0, 1, 0.01, 80), pv = new THREE.Vector3();
   function projRect(w, h) {
     let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
@@ -499,6 +500,7 @@ function startHero() {
   function layout() {
     const w = canvas.clientWidth || stage.clientWidth, h = canvas.clientHeight || stage.clientHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    cvH = h;
     portrait = w / h < 0.95;
     fit.rx = 0.2; fit.ry = -0.55;
     halfH = Z0 * Math.tan(THREE.MathUtils.degToRad(FOV0 / 2)); halfW = halfH * camera.aspect;
@@ -532,11 +534,27 @@ function startHero() {
 
   const INSIDE_DARK = new THREE.Color('#070708'), INSIDE_PAPER = new THREE.Color(COL.paper), INSIDE_ROOM = new THREE.Color('#202124');
   let sp = 0, t = 0, last = performance.now(), hover = 0, firstFrame = true;
+  // weaker phones: if frames keep coming slowly, draw the camera at a lower resolution (never below 1.25 unless it is really struggling)
+  let ema = 16, slowFor = 0, since = 0;
+  function watchSpeed(raw, now) {
+    if (prCap <= 1 || document.hidden) return;
+    if (!since) since = now;
+    ema = ema * 0.9 + Math.min(raw, 250) * 0.1;
+    if (now - since < 1500) return; // let it settle after it starts, or after a change
+    const limit = prCap > 1.25 ? 24 : 38;
+    slowFor = ema > limit ? slowFor + raw : 0;
+    if (slowFor > 800) {
+      prCap = prCap > 1.5 ? 1.5 : prCap > 1.25 ? 1.25 : 1;
+      renderer.setPixelRatio(prCap); layout(); YM.glPR = prCap;
+      since = now; slowFor = 0; ema = 16;
+    }
+  }
   const v = new THREE.Vector3();
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const raw = now - last, dt = Math.min(0.05, raw / 1000); last = now;
     if (!visible || document.hidden) return;
+    watchSpeed(raw, now);
     if (!doc.classList.contains('paused') && !reduce) t += dt;
     if (now > 7000 && !YM.intro) YM.intro = 1;
     ptr.x = lerp(ptr.x, ptr.tx, 0.06); ptr.y = lerp(ptr.y, ptr.ty, 0.06);
@@ -561,7 +579,7 @@ function startHero() {
     scene.updateMatrixWorld();
 
     L.g.getWorldPosition(v).project(camera);
-    const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * canvas.clientHeight;
+    const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * cvH;
     const near = ptr.cx < 0 ? 0 : clamp(1 - Math.hypot(ptr.cx - sx, ptr.cy - sy) / (Math.min(innerWidth, innerHeight) * 0.3), 0, 1);
     hover = lerp(hover, near, 0.06);
 
@@ -600,7 +618,7 @@ function startRibbon() {
   const host = canvas.parentElement;
   const mobile = matchMedia('(max-width: 900px)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, YM.glPR || 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50); camera.position.set(0, 0, 9);
   const main = makeRibbon({ len: 26, width: 0.36, seg: mobile ? 220 : 380, amp: 0.42, freq: 0.42, twist: 1.4 });
@@ -608,7 +626,11 @@ function startRibbon() {
   const thin = makeRibbon({ len: 26, width: 0.07, seg: 200, amp: 0.34, freq: 0.5, twist: 0.6, color: COL.wineLight, shadow: '#8a3a52', opacity: 0.7, glow: false });
   thin.group.rotation.z = -0.08; scene.add(thin.group);
   let halfW = 4;
+  // where the section sits, kept between frames (asking the browser on every frame forces extra layout work)
+  let hr = { l: 0, w: 1, t: 0, h: 1 }, hrN = 0;
+  function measureHost() { const r = host.getBoundingClientRect(); hr = { l: r.left, w: r.width || 1, t: r.top + scrollY, h: r.height }; }
   function layout() {
+    measureHost();
     const w = host.clientWidth, h = Math.max(1, host.clientHeight);
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
     const halfH = 9 * Math.tan(THREE.MathUtils.degToRad(17.5)); halfW = halfH * camera.aspect;
@@ -629,9 +651,10 @@ function startRibbon() {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!visible || document.hidden) return;
     if (!doc.classList.contains('paused') && !reduce) t += dt;
-    const r = host.getBoundingClientRect();
-    const inside = ptr.cy > r.top && ptr.cy < r.bottom;
-    bx = lerp(bx, ((ptr.cx - r.left) / r.width * 2 - 1) * halfW * 1.05, 0.08);
+    if (++hrN % 60 === 0) measureHost();
+    const rTop = hr.t - scrollY, rBottom = rTop + hr.h;
+    const inside = ptr.cy > rTop && ptr.cy < rBottom;
+    bx = lerp(bx, ((ptr.cx - hr.l) / hr.w * 2 - 1) * halfW * 1.05, 0.08);
     bz = lerp(bz, inside ? 0.6 : 0, 0.05);
     main.set(t, bx, bz); thin.set(t * 0.8 + 3, bx, bz * 0.6);
     renderer.render(scene, camera);

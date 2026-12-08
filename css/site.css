@@ -22,8 +22,9 @@ LAYOUT  Full-bleed bands, everything centred, content to 1240px, one strong focu
   --stripes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='750' height='18'%3E%3Cpath d='M0 9 C125 3 250 3 375 9 S625 15 750 9' fill='none' stroke='%23F5F2EB' stroke-opacity='.11' stroke-width='1'/%3E%3C/svg%3E");
   color-scheme:light;
 }
-html[data-tone="wine"]{--hud:var(--butter);--hud-ink:var(--paper);--hud-bg:rgba(120,0,46,.92)}
-html[data-tone="dark"]{--hud:var(--butter);--hud-ink:var(--paper);--hud-bg:rgba(32,33,36,.92)}
+/* the bar colours switch on the bar itself (switching them on the page root restyled every element on the page at each section change) */
+html[data-tone="wine"] :is(.hud,.readout,.vf){--hud:var(--butter);--hud-ink:var(--paper);--hud-bg:rgba(120,0,46,.92)}
+html[data-tone="dark"] :is(.hud,.readout,.vf){--hud:var(--butter);--hud-ink:var(--paper);--hud-bg:rgba(32,33,36,.92)}
 
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -37,7 +38,8 @@ img{max-width:100%;display:block}
 a{color:inherit}
 button{font:inherit}
 :focus-visible{outline:2px solid var(--wine);outline-offset:3px;border-radius:8px}
-[data-tone="wine"] :focus-visible,[data-tone="dark"] :focus-visible{outline-color:var(--butter)}
+/* every section on the page is wine or dark, so the butter focus ring applies everywhere; written without the tone attribute so a section change does not restyle the whole page */
+:focus-visible:focus-visible{outline-color:var(--butter)}
 .lead-form :focus-visible{outline-color:var(--wine)}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .lat{font-family:var(--latin);font-weight:700;letter-spacing:.08em;direction:ltr;unicode-bidi:isolate}
@@ -1094,3 +1096,20 @@ html.anim .hero-stage{position:-webkit-sticky;position:sticky;top:0}
 .lead--2{white-space:nowrap;font-size:min(var(--fs-lead),4.7vw)}
 /* until the 3D camera fades in, the hero already wears the same dark studio light, so nothing jumps */
 html:not(.nogl) .hero-stage{background:radial-gradient(ellipse 78% 46% at 50% 38%,#4e2030 0%,#2c121b 52%,rgba(28,17,22,0) 82%),linear-gradient(180deg,#211218 0%,#1c1116 52%,#0c0a0b 100%)}
+/* ===== smoother on weaker phones: the same look, but the moving noise and floor run on the graphics chip instead of repainting the page ===== */
+/* old-TV static: one layer per section that jumps through the 8 frames by moving, so nothing is redrawn */
+.tvn{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;opacity:.05}
+.tvn > i{position:absolute;left:0;right:0;top:0;height:calc(100% + 512px);background-image:var(--grain);background-size:64px 512px;background-repeat:repeat;animation:tvT .34s steps(8) infinite;will-change:transform}
+.hero-stage > .tvn{z-index:7;opacity:.04}
+@keyframes tvT{from{transform:translateY(0)}to{transform:translateY(-512px)}}
+html.tvn-on .band::before,html.tvn-on .works::before,html.tvn-on .hero-stage::after{content:none;animation:none;background-image:none}
+html.paused .tvn > i{animation-play-state:paused}
+/* the studio floor glides the same way */
+.set-floor{overflow:hidden;animation:none;background-image:none!important}
+.set-floor::before{content:"";position:absolute;left:0;right:0;top:-86px;bottom:0;background-image:linear-gradient(rgba(136,62,83,.18) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(136,62,83,.18) 1.5px,transparent 1.5px);background-size:inherit;background-position:50% 86px;animation:floorT 8s linear infinite;will-change:transform}
+.band--night .set-floor::before{background-image:linear-gradient(rgba(245,242,235,.06) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(245,242,235,.06) 1.5px,transparent 1.5px)}
+@keyframes floorT{from{transform:translateY(0)}to{transform:translateY(86px)}}
+html.paused .set-floor::before{animation-play-state:paused}
+/* the phone bar is almost solid, so its blur was invisible work on every scroll frame */
+@media (max-width:900px){.mbar{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-motion:reduce){.tvn > i,.set-floor::before{animation:none!important}}
