@@ -1092,7 +1092,5 @@ html.anim .hero-stage{position:-webkit-sticky;position:sticky;top:0}
 /* contact intro: "ללא התחייבות" on a butter highlight, and each of the two lines stays whole on phones */
 .lead-mk{font-weight:700}
 .lead--2{white-space:nowrap;font-size:min(var(--fs-lead),4.7vw)}
-/* about: only "המטרה שלכם" and "הקהל" carry the butter highlight, snug against the prefix letter */
-.mk--word{padding-inline:.14em}
 /* until the 3D camera fades in, the hero already wears the same dark studio light, so nothing jumps */
 html:not(.nogl) .hero-stage{background:radial-gradient(ellipse 78% 46% at 50% 38%,#4e2030 0%,#2c121b 52%,rgba(28,17,22,0) 82%),linear-gradient(180deg,#211218 0%,#1c1116 52%,#0c0a0b 100%)}
