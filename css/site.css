@@ -1090,3 +1090,5 @@ html.anim .hero-stage{position:-webkit-sticky;position:sticky;top:0}
 /* contact intro: "ללא התחייבות" on a butter highlight, and each of the two lines stays whole on phones */
 .lead-mk{font-weight:700}
 .lead--2{white-space:nowrap;font-size:min(var(--fs-lead),4.7vw)}
+/* about: only "המטרה שלכם" and "הקהל" carry the butter highlight, snug against the prefix letter */
+.mk--word{padding-inline:.14em}
