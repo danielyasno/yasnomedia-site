@@ -72,7 +72,7 @@
     ['bbb-ai-2', 'BBB', 'ai', '0:20']
   ].map(function (w) { return { id: w[0], title: w[1], cat: w[2], dur: w[3] }; });
   // a separate order for each tab, chosen in the editing page; a tab that isn't listed follows the main list
-  var CAT_ORDER = {"ai": ["ai-cosmetics", "castro", "bbb-ai-1", "matzman-ai", "medical-ofir", "argaz-ai", "mega-lock", "bbb-ai-2"], "biz": ["hiring", "cafe-sol", "finance", "zen", "canaan-center", "avisror-center", "west-design", "hr", "mega-lock-tour", "gaia", "yossi-hai", "rossmann", "photo-booth", "daniel-furniture", "landscape", "studio-mod", "zen-review", "kitchens", "bbb", "desserts"], "events": ["wine-fest", "pride", "bigbrother", "gaia-party", "social-centers", "youth-stage", "yoga", "kids-show", "kindergarten"], "music": ["guitar-purple", "tzabi", "song-garden", "song-guitar", "itay-tour", "sansan", "monolyt"]};
+  var CAT_ORDER = {"ai": ["ai-cosmetics", "castro", "bbb-ai-1", "medical-ofir", "argaz-ai", "mega-lock", "bbb-ai-2", "matzman-ai"], "biz": ["hiring", "cafe-sol", "finance", "zen", "canaan-center", "avisror-center", "west-design", "hr", "mega-lock-tour", "gaia", "yossi-hai", "rossmann", "photo-booth", "daniel-furniture", "landscape", "studio-mod", "zen-review", "kitchens", "bbb", "desserts"], "events": ["wine-fest", "pride", "bigbrother", "gaia-party", "social-centers", "youth-stage", "yoga", "kids-show", "kindergarten"], "music": ["guitar-purple", "tzabi", "song-garden", "song-guitar", "itay-tour", "sansan", "monolyt"]};
   WORKS.forEach(function (w) { if (!VIDS[w.id]) VIDS[w.id] = { title: w.title, loop: 'media/v/' + w.id + '.mp4', poster: 'media/v/' + w.id + '.jpg' }; });
   function inCat(w, f) { return f === 'all' || w.cat === f; }
   function orderFor(f) {
