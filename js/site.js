@@ -779,19 +779,19 @@
   (function () {
     var box = $('#ask'); if (!box) return;
     var card = box.querySelector('.ask-card'), send = $('#askSend'), opener = null, closeT;
-    var nameIn = $('#a-name'), phoneIn = $('#a-phone'), bizIn = $('#a-biz'), pkgIn = $('#a-pkg');
-    function ok() { return { name: !!nameIn.value.trim(), phone: phoneIn.value.replace(/\D/g, '').length >= 9 }; }
+    var nameIn = $('#a-name'), bizIn = $('#a-biz'), pkgIn = $('#a-pkg');
+    function ok() { return { name: !!nameIn.value.trim() }; }
     function message() {
       var lines = [hello, '', 'שם: ' + nameIn.value.trim()];
       if (bizIn.value.trim()) lines.push('עסק: ' + bizIn.value.trim());
-      lines.push('טלפון: ' + phoneIn.value.trim(), 'מה מעניין אותי: ' + pkgIn.value);
+      lines.push('נושא הפנייה: ' + pkgIn.value);
       return lines.join('\n');
     }
     function setErr(id, bad) { $('#fld-a-' + id).classList.toggle('bad', bad); $('#err-a-' + id).hidden = !bad; $('#a-' + id).setAttribute('aria-invalid', bad ? 'true' : 'false'); }
-    // the send link gets its WhatsApp address only once name and phone are in, so it can never open WhatsApp too early
+    // the send link gets its WhatsApp address only once the name is in, so it can never open WhatsApp too early
     function refresh() {
       var s = ok();
-      if (s.name && s.phone) { send.href = WA + '?text=' + encodeURIComponent(message()); send.removeAttribute('data-wait'); }
+      if (s.name) { send.href = WA + '?text=' + encodeURIComponent(message()); send.removeAttribute('data-wait'); }
       else { send.removeAttribute('href'); send.setAttribute('data-wait', ''); }
     }
     function open(from) {
@@ -809,17 +809,16 @@
     }
     document.addEventListener('click', function (e) { var a = e.target.closest('.wa-link'); if (!a) return; e.preventDefault(); open(a); });
     box.addEventListener('click', function (e) { if (e.target.closest('[data-ask-close]')) close(); });
-    [nameIn, phoneIn, bizIn].forEach(function (inp) {
-      inp.addEventListener('input', function () { if (inp === nameIn && nameIn.value.trim()) setErr('name', false); if (inp === phoneIn && ok().phone) setErr('phone', false); refresh(); });
-      inp.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; e.preventDefault(); var order = [nameIn, phoneIn, bizIn]; var nx = order[order.indexOf(inp) + 1]; if (nx) nx.focus(); else inp.blur(); });
+    [nameIn, bizIn].forEach(function (inp) {
+      inp.addEventListener('input', function () { if (inp === nameIn && nameIn.value.trim()) setErr('name', false); refresh(); });
+      inp.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; e.preventDefault(); var order = [nameIn, bizIn]; var nx = order[order.indexOf(inp) + 1]; if (nx) nx.focus(); else inp.blur(); });
     });
     pkgIn.addEventListener('change', refresh);
     send.addEventListener('click', function (e) {
       var s = ok();
-      if (!s.name || !s.phone || !send.getAttribute('href')) {
+      if (!s.name || !send.getAttribute('href')) {
         e.preventDefault(); e.stopPropagation();
-        setErr('name', !s.name); setErr('phone', !s.phone);
-        (s.name ? phoneIn : nameIn).focus(); return;
+        setErr('name', true); nameIn.focus(); return;
       }
       refresh(); setTimeout(close, 300);
     });
