@@ -134,23 +134,26 @@
   /* ---------- preloader ---------- */
   function preloader(done) {
     var pre = $('#pre');
-    if (!pre || reduce || !hasGSAP) { if (pre) pre.remove(); doc.classList.add('loaded'); done(); return; }
+    if (!pre || reduce || !hasGSAP) { if (pre) pre.remove(); doc.classList.add('loaded'); done(); setTimeout(boot3D, 300); return; }
     if (lenis) lenis.stop(); else doc.style.overflow = 'hidden';
     var bar = $('#preBar'), num = $('#preNum'), start = performance.now(), p = 0;
     (function step(now) {
-      var el = Math.max(0, now - start), ready = (YM.fok || !document.fonts) && (YM.gl || el > 1300);
-      var target = ready ? 1 : Math.min(0.88, el / 1500);
-      p += (target - p) * 0.1;
+      // the page opens as soon as the fonts are in; the 3D camera joins right after the reveal
+      var el = Math.max(0, now - start), ready = YM.fok || !document.fonts || el > 1200;
+      var target = ready ? 1 : Math.min(0.88, el / 900);
+      p += (target - p) * 0.2;
       bar.style.setProperty('--p', p.toFixed(3));
       num.textContent = Math.max(0, Math.round(p * 100)) + '%';
-      if ((p > 0.985 && el > 650) || el > 2400) { open(); return; }
+      if ((p > 0.985 && el > 450) || el > 1800) { open(); return; }
       requestAnimationFrame(step);
     })(start);
     function open() {
       var R = Math.hypot(innerWidth, innerHeight) / 2 + 30, o = { r: 0 };
       bar.style.setProperty('--p', '1'); num.textContent = '100%';
+      // start downloading the 3D library while the opening animation plays
+      var pl = document.createElement('link'); pl.rel = 'preload'; pl.as = 'script'; pl.href = 'js/vendor/three.min.js'; document.head.appendChild(pl);
       doc.classList.add('loaded');
-      gsap.to(o, { r: R, duration: 0.9, ease: 'expo.inOut', onUpdate: function () { pre.style.setProperty('--r', o.r + 'px'); }, onComplete: function () { pre.remove(); } });
+      gsap.to(o, { r: R, duration: 0.75, ease: 'expo.inOut', onUpdate: function () { pre.style.setProperty('--r', o.r + 'px'); }, onComplete: function () { pre.remove(); boot3D(); } });
       if (lenis) lenis.start(); else doc.style.overflow = '';
       done();
     }
@@ -833,6 +836,18 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
   })();
+
+  /* ---------- the 3D camera loads after the page has opened, so it never holds up the first view ---------- */
+  var booted3D = false;
+  function boot3D() {
+    if (booted3D) return; booted3D = true;
+    var ok = false;
+    try { var c = document.createElement('canvas'); ok = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) {}
+    if (!ok) { doc.classList.add('nogl'); return; }
+    var load = function (src, cb) { var sc = document.createElement('script'); sc.src = src; sc.onload = cb; sc.onerror = function () { doc.classList.add('nogl'); }; document.body.appendChild(sc); };
+    load('js/vendor/three.min.js', function () { load('js/lens.js', function () { if (!YM.gl) setTimeout(function () { if (!YM.gl) doc.classList.add('nogl'); }, 2500); }); });
+  }
+  window.addEventListener('load', function () { setTimeout(boot3D, 2500); });
 
   /* ---------- pause motion ---------- */
   (function () {

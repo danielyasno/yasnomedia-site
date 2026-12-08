@@ -642,11 +642,16 @@ function startRibbon() {
 
 try {
   if (glOK()) {
-    startHero();     // no-op now: the hero is a video viewfinder
-    startRibbon();
+    startHero();
+    // the contact ribbon is a second 3D scene: build it only when the contact section comes near
+    const rib = document.getElementById('ribbonGl');
+    if (rib && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); try { startRibbon(); } catch (e) { console.warn('ribbon', e); } } }, { rootMargin: '150% 0px' });
+      io.observe(rib.parentElement || rib);
+    } else startRibbon();
   }
 } catch (e) {
-  doc.classList.remove('gl'); YM.gl = false;
+  doc.classList.remove('gl'); doc.classList.add('nogl'); YM.gl = false;
   console.warn('lens fallback', e);
 }
 })();
