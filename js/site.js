@@ -37,7 +37,7 @@
     ['finance', 'גילי מש', 'biz', '0:50'],
     ['pride', 'מצעד הגאווה 2026', 'events', '1:02'],
     ['ai-cosmetics', 'סופרפארם', 'ai', '0:19'],
-    ['castro', 'Castro', 'ai', '0:11'],
+    ['castro', 'H&M', 'ai', '0:11'],
     ['matzman-ai', 'מצמן את מירוץ', 'ai', '0:38'],
     ['itay-tour', 'איתי פרל', 'music', '1:01'],
     ['yoga', 'הדבשת', 'events', '0:23'],
@@ -50,7 +50,7 @@
     ['kindergarten', 'פתיחת גן שקמים', 'events', '0:59'],
     ['wine-fest', 'פסטיבל היין', 'events', '0:40'],
     ['photo-booth', 'עיריית באר שבע', 'biz', '1:04'],
-    ['bbb', 'BBB באר שבע', 'biz', '0:13'],
+    ['bbb', 'BBB', 'biz', '0:13'],
     ['west-design', 'West Design', 'biz', '0:22'],
     ['yossi-hai', 'יוסי חי', 'biz', '0:38'],
     ['canaan-center', 'כנען סנטר', 'biz', '0:32'],
@@ -68,8 +68,8 @@
     ['medical-ofir', 'מדיקל אופיר', 'ai', '0:45'],
     ['argaz-ai', 'הארגז', 'ai', '1:00'],
     ['mega-lock', 'מגה לוק מיגון', 'ai', '0:38'],
-    ['bbb-ai-1', 'BBB באר שבע', 'ai', '0:09'],
-    ['bbb-ai-2', 'BBB באר שבע', 'ai', '0:20']
+    ['bbb-ai-1', 'BBB', 'ai', '0:09'],
+    ['bbb-ai-2', 'BBB', 'ai', '0:20']
   ].map(function (w) { return { id: w[0], title: w[1], cat: w[2], dur: w[3] }; });
   // a separate order for each tab, chosen in the editing page; a tab that isn't listed follows the main list
   var CAT_ORDER = {"ai": ["ai-cosmetics", "castro", "bbb-ai-1", "matzman-ai", "medical-ofir", "argaz-ai", "mega-lock", "bbb-ai-2"], "biz": ["hiring", "cafe-sol", "finance", "zen", "canaan-center", "avisror-center", "west-design", "hr", "mega-lock-tour", "gaia", "yossi-hai", "rossmann", "photo-booth", "daniel-furniture", "landscape", "studio-mod", "zen-review", "kitchens", "bbb", "desserts"], "events": ["wine-fest", "pride", "bigbrother", "gaia-party", "social-centers", "youth-stage", "yoga", "kids-show", "kindergarten"], "music": ["guitar-purple", "tzabi", "song-garden", "song-guitar", "itay-tour", "sansan", "monolyt"]};
