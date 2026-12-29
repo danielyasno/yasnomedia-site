@@ -139,8 +139,13 @@
   });
 
   /* ---------- preloader ---------- */
+  // start downloading the 3D camera while the loading screen runs (quietly, after the fonts and page code), so it is ready when the page opens
+  function prefetch3D() {
+    ['js/vendor/three.min.js', 'js/lens.js'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; try { l.fetchPriority = 'low'; l.setAttribute('fetchpriority', 'low'); } catch (e) {} document.head.appendChild(l); });
+  }
   function preloader(done) {
     var pre = $('#pre');
+    prefetch3D();
     if (!pre || reduce || !hasGSAP) { if (pre) pre.remove(); doc.classList.add('loaded'); done(); setTimeout(boot3D, 300); return; }
     if (lenis) lenis.stop(); else doc.style.overflow = 'hidden';
     var bar = $('#preBar'), num = $('#preNum'), start = performance.now(), p = 0;
@@ -158,7 +163,6 @@
       var R = Math.hypot(innerWidth, innerHeight) / 2 + 30, o = { r: 0 };
       bar.style.setProperty('--p', '1'); num.textContent = '100%';
       // start downloading the 3D library while the opening animation plays
-      var pl = document.createElement('link'); pl.rel = 'preload'; pl.as = 'script'; pl.href = 'js/vendor/three.min.js'; document.head.appendChild(pl);
       doc.classList.add('loaded');
       gsap.to(o, { r: R, duration: 0.75, ease: 'expo.inOut', onUpdate: function () { pre.style.setProperty('--r', o.r + 'px'); }, onComplete: function () { pre.remove(); boot3D(); } });
       if (lenis) lenis.start(); else doc.style.overflow = '';
@@ -547,7 +551,8 @@
   /* ---------- works: a depth tunnel of frames ---------- */
   var tunnel = (function () {
     var sec = $('#works'), cam = $('#tunnelCam'), head = $('#worksHead'), endEl = $('#worksEnd'), prog = $('#tProg');
-    if (!sec) return null;
+    // the videos now use the phone layout (the swipe row) on every screen, so the large-screen tunnel isn't built
+    if (!sec || true) return null;
     var items = WORKS.map(function (w) {
       var el = document.createElement('div'); el.className = 't-item';
       el.innerHTML = workSlot(w, '9/16', 'auto-vid');
@@ -939,15 +944,8 @@
     gsap.fromTo('.seam-cone', { scaleX: 0.35, opacity: 0 }, { scaleX: 1, opacity: 1, ease: 'none', scrollTrigger: { trigger: '#works', start: 'top 95%', end: 'top 30%', scrub: true } });
 
 
-    var mm = gsap.matchMedia();
-    // works: fly through the screening room
-    // works: the screening-room tunnel only on large screens; phones get a native swipe row
-    mm.add('(min-width: 901px) and (min-height: 520px)', function () {
-      var st = ScrollTrigger.create({ trigger: '#worksPin', start: 'top top', end: function () { return '+=' + Math.round(innerHeight * 3.2); }, pin: true, anticipatePin: 1, invalidateOnRefresh: true, onUpdate: function (s) { if (tunnel) tunnel.set(s.progress); } });
-      return function () { st.kill(); };
-    });
-    mm.add('(min-width: 901px) and (max-height: 519px)', function () { if (tunnel) tunnel.gridMode(); });
-    mm.add('(max-width: 900px)', function () { $('#works').classList.add('swipe-mode'); return function () { $('#works').classList.remove('swipe-mode'); }; });
+    // works: the same swipe row as on phones, on every screen
+    $('#works').classList.add('swipe-mode');
 
 
     // faq and contact
@@ -957,8 +955,7 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ScrollTrigger.refresh(); });
     window.addEventListener('load', function () { ScrollTrigger.refresh(); });
   } else {
-    if (matchMedia('(max-width: 900px)').matches) $('#works').classList.add('swipe-mode');
-    else if (tunnel) tunnel.gridMode();
+    $('#works').classList.add('swipe-mode');
   }
 
   window.scrollTo(0, 0); if (lenis) lenis.scrollTo(0, { immediate: true, force: true });

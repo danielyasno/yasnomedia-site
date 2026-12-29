@@ -534,6 +534,8 @@ function startHero() {
 
   const INSIDE_DARK = new THREE.Color('#070708'), INSIDE_PAPER = new THREE.Color(COL.paper), INSIDE_ROOM = new THREE.Color('#202124');
   let sp = 0, t = 0, last = performance.now(), hover = 0, firstFrame = true;
+  // the camera builds itself on its own clock, from the moment it first appears (it may arrive after the page has opened)
+  let introT = 0;
   // weaker phones: if frames keep coming slowly, draw the camera at a lower resolution (never below 1.25 unless it is really struggling)
   let ema = 16, slowFor = 0, since = 0;
   function watchSpeed(raw, now) {
@@ -556,10 +558,11 @@ function startHero() {
     if (!visible || document.hidden) return;
     watchSpeed(raw, now);
     if (!doc.classList.contains('paused') && !reduce) t += dt;
-    if (now > 7000 && !YM.intro) YM.intro = 1;
+    if (!firstFrame) introT += dt;
     ptr.x = lerp(ptr.x, ptr.tx, 0.06); ptr.y = lerp(ptr.y, ptr.ty, 0.06);
     sp = lerp(sp, YM.heroP || 0, firstFrame ? 1 : 0.14);
-    const p = sp, it = reduce ? 1 : clamp(YM.intro || 0, 0, 1), ie = easeOut(it);
+    const p = sp, it = (reduce || !doc.classList.contains('anim')) ? 1 : clamp(introT / 3.2, 0, 1), ie = easeOut(it);
+    YM.camIt = it;
 
     // assembly: every part flies to its place
     R.parts.forEach((pt) => {
