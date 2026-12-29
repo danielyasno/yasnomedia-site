@@ -206,7 +206,7 @@
     if (mid && mid.dataset.scene) {
       var p = mid.dataset.scene.split('|');
       if (sceneN.textContent !== p[0]) { sceneN.textContent = p[0]; sceneT.textContent = p[1]; }
-      if (mid.dataset.cam && mid.dataset.cam !== lastCam && mid.id !== 'top') {
+      if (readout && mid.dataset.cam && mid.dataset.cam !== lastCam && mid.id !== 'top') {
         lastCam = mid.dataset.cam; var c = lastCam.split('|');
         rF.textContent = c[0]; rS.textContent = c[1]; rI.textContent = c[2]; rL.textContent = c[3];
         readout.classList.remove('flick'); void readout.offsetWidth; readout.classList.add('flick');
@@ -230,7 +230,7 @@
   function heroReadout(p) {
     var i = Math.round(lerp(7, 0, smooth(0.1, 0.56, p)));
     var f = FSTOPS[i]; if (fBig.textContent !== f) fBig.textContent = f;
-    if (doc.dataset.top === 'hero' && rF.textContent !== f) { rF.textContent = f; rS.textContent = '1/50'; rI.textContent = 'ISO 800'; rL.textContent = '35mm'; lastCam = ''; }
+    if (readout && doc.dataset.top === 'hero' && rF.textContent !== f) { rF.textContent = f; rS.textContent = '1/50'; rI.textContent = 'ISO 800'; rL.textContent = '35mm'; lastCam = ''; }
   }
 
   /* ---------- pointer (shared) ---------- */
